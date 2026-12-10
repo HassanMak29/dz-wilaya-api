@@ -23,6 +23,8 @@
 
 ## Quick start
 
+Requires Node.js 22.12+ (Hono 5 and Wrangler 4.173 need a modern Node runtime).
+
 ```bash
 git clone https://github.com/HassanMak29/dz-wilaya-api.git
 cd dz-wilaya-api
