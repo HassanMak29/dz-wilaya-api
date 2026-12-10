@@ -1,0 +1,200 @@
+openapi: 3.0.3
+info:
+  title: DZ Wilaya API
+  description: |
+    Algerian Wilayas & Communes lookup API. Full data for all 58 wilayas
+    and 1,541 communes with Arabic, French, and English names. Search by
+    name or postal code. Built on Cloudflare Workers with Hono.
+
+    Fully public — no authentication required.
+  version: 1.0.0
+  contact:
+    name: Hassan Makhloufi
+servers:
+  - url: https://dz-wilaya-api.hassanmakhloufi.workers.dev
+    description: Production (Cloudflare Workers)
+tags:
+  - name: Wilayas
+  - name: Communes
+  - name: Regions
+  - name: Search
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  version: { type: string, example: "1.0.0" }
+                  runtime: { type: string, example: "Cloudflare Workers" }
+  /:
+    get:
+      tags: [Health]
+      summary: Interactive HTML UI
+      responses:
+        "200":
+          description: HTML page
+  /api/wilayas:
+    get:
+      tags: [Wilayas]
+      summary: List all 58 wilayas (summary)
+      responses:
+        "200":
+          description: Array of wilaya summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WilayaSummary"
+  /api/wilayas/{code}:
+    get:
+      tags: [Wilayas]
+      summary: Get full wilaya detail with communes
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, example: "16" }
+          description: Wilaya code (1-58)
+      responses:
+        "200":
+          description: Wilaya detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WilayaDetail"
+        "404":
+          description: Wilaya not found
+  /api/wilayas/{code}/communes:
+    get:
+      tags: [Wilayas]
+      summary: List communes for a wilaya
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, example: "16" }
+      responses:
+        "200":
+          description: Array of communes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Commune"
+  /api/communes:
+    get:
+      tags: [Communes]
+      summary: List all communes across Algeria
+      responses:
+        "200":
+          description: Array of all communes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Commune"
+  /api/communes/{postCode}:
+    get:
+      tags: [Communes]
+      summary: Find communes by postal code
+      parameters:
+        - name: postCode
+          in: path
+          required: true
+          schema: { type: string, example: "16000" }
+      responses:
+        "200":
+          description: Matching communes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Commune"
+  /api/regions:
+    get:
+      tags: [Regions]
+      summary: List wilayas grouped by region
+      responses:
+        "200":
+          description: Wilayas grouped by geographic region
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/WilayaSummary"
+  /api/search:
+    get:
+      tags: [Search]
+      summary: Search wilayas and communes by name or postal code
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, example: "Alger" }
+          description: Search query (Arabic, French, English name or postal code)
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+components:
+  schemas:
+    LocalizedName:
+      type: object
+      properties:
+        ar: { type: string, example: "الجزائر" }
+        fr: { type: string, example: "Alger" }
+        en: { type: string, example: "Algiers" }
+    WilayaSummary:
+      type: object
+      properties:
+        code: { type: string, example: "16" }
+        name: { $ref: "#/components/schemas/LocalizedName" }
+        region: { type: string, example: "Centre" }
+        communeCount: { type: integer, example: 57 }
+    Commune:
+      type: object
+      properties:
+        name: { $ref: "#/components/schemas/LocalizedName" }
+        postCode: { type: string, example: "16000" }
+        wilayaCode: { type: string, example: "16" }
+        wilayaName: { $ref: "#/components/schemas/LocalizedName" }
+    WilayaDetail:
+      allOf:
+        - $ref: "#/components/schemas/WilayaSummary"
+        - type: object
+          properties:
+            communes:
+              type: array
+              items:
+                $ref: "#/components/schemas/Commune"
+    SearchResult:
+      type: object
+      properties:
+        query: { type: string, example: "Alger" }
+        count: { type: integer, example: 3 }
+        wilayas:
+          type: array
+          items:
+            $ref: "#/components/schemas/WilayaSummary"
+        communes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Commune"
